@@ -29,7 +29,11 @@ type Error struct {
 }
 
 // Error implements [error].
+// Error returns "<nil>" for a nil receiver.
 func (e *Error) Error() string {
+	if e == nil {
+		return "<nil>"
+	}
 	var b strings.Builder
 	b.Grow(len(e.Message) + len(e.Detail) + 1)
 	_, _ = b.WriteString(e.Message)
@@ -47,21 +51,29 @@ func (e *Error) Error() string {
 
 // Unwrap returns the inner error if any.
 func (e *Error) Unwrap() error {
+	if e == nil {
+		return nil
+	}
 	return e.Cause
 }
 
 // Is returns if this error is identical to the given error.
 // This can be used with [errors.Is].
+// Is returns false when the receiver or the target is a nil *Error.
 func (e *Error) Is(target error) bool {
 	ee, ok := target.(*Error)
-	if ok {
+	if ok && e != nil && ee != nil {
 		return e.Message == ee.Message
 	}
 	return false
 }
 
 // Map returns error information in map.
+// Map returns nil for a nil receiver.
 func (e *Error) Map() map[string]any {
+	if e == nil {
+		return nil
+	}
 	m := map[string]any{
 		"message": e.Message,
 		"detail":  e.Detail,
@@ -73,7 +85,11 @@ func (e *Error) Map() map[string]any {
 }
 
 // SlogAttrs returns error information as [slog.Attr].
+// SlogAttrs returns nil for a nil receiver.
 func (e *Error) SlogAttrs() []slog.Attr {
+	if e == nil {
+		return nil
+	}
 	a := []slog.Attr{
 		slog.String("message", e.Message),
 		slog.String("detail", e.Detail),

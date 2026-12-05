@@ -58,6 +58,36 @@ func TestErrDefinition_Instanciated(t *testing.T) {
 			target: fmt.Errorf("outer error [%w]", &errkit.ErrInstance{Code: "c", Kind: "k"}),
 			same:   true,
 		},
+		"wrapped by other instance": {
+			def:    errkit.ErrDefinition{Code: "c", Kind: "k"},
+			target: &errkit.ErrInstance{Code: "C", Kind: "K", Cause: &errkit.ErrInstance{Code: "c", Kind: "k"}},
+			same:   true,
+		},
+		"not found in nested instances": {
+			def:    errkit.ErrDefinition{Code: "c", Kind: "k"},
+			target: &errkit.ErrInstance{Code: "C", Kind: "K", Cause: &errkit.ErrInstance{Code: "X", Kind: "k", Cause: io.EOF}},
+			same:   false,
+		},
+		"joined": {
+			def:    errkit.ErrDefinition{Code: "c", Kind: "k"},
+			target: errors.Join(io.EOF, &errkit.ErrInstance{Code: "c", Kind: "k"}),
+			same:   true,
+		},
+		"joined not found": {
+			def:    errkit.ErrDefinition{Code: "c", Kind: "k"},
+			target: errors.Join(io.EOF, &errkit.ErrInstance{Code: "C", Kind: "k"}),
+			same:   false,
+		},
+		"wrapped joined": {
+			def:    errkit.ErrDefinition{Code: "c", Kind: "k"},
+			target: fmt.Errorf("outer [%w]", errors.Join(io.EOF, &errkit.ErrInstance{Code: "c", Kind: "k"})),
+			same:   true,
+		},
+		"typed nil instance": {
+			def:    errkit.ErrDefinition{Code: "c", Kind: "k"},
+			target: (*errkit.ErrInstance)(nil),
+			same:   false,
+		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
