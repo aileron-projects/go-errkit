@@ -1,6 +1,7 @@
 package errkit
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -123,7 +124,7 @@ type ErrInstance struct {
 	// Message is the error message.
 	Message string `json:"message" msgpack:"message" xml:"message" yaml:"message"`
 	// Attrs are the attribution, or extra information, to this error.
-	Attrs map[string]string `json:"attrs" msgpack:"attrs" xml:"attrs" yaml:"attrs"`
+	Attrs map[string]string `json:"attrs,omitempty" msgpack:"attrs,omitempty" xml:"attrs,omitempty" yaml:"attrs,omitempty"`
 	// Frames is the list of stack trace frames.
 	Frames []Frame `json:"frames,omitempty" msgpack:"frames,omitempty" xml:"frames,omitempty" yaml:"frames,omitempty"`
 }
@@ -245,4 +246,20 @@ func (e *ErrInstance) SlogAttrs() []slog.Attr {
 // SlogAttr is the alias for slog.GroupAttrs("error", e.SlogAttrs()...)
 func (e *ErrInstance) SlogAttr() slog.Attr {
 	return slog.GroupAttrs("error", e.SlogAttrs()...)
+}
+
+// MarshalJSON implements [json.Marshaler].
+// The Cause is marshaled with its error information instead of "{}".
+func (e *ErrInstance) MarshalJSON() ([]byte, error) {
+	if e == nil {
+		return []byte("null"), nil
+	}
+	type alias ErrInstance // Alias without methods to avoid infinite recursion.
+	return json.Marshal(&struct {
+		Cause any `json:"cause,omitempty"`
+		*alias
+	}{
+		Cause: jsonCause(e.Cause),
+		alias: (*alias)(e),
+	})
 }

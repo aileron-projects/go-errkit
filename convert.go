@@ -1,6 +1,7 @@
 package errkit
 
 import (
+	"encoding/json"
 	"log/slog"
 	"strconv"
 )
@@ -57,4 +58,18 @@ func ToSlogAttrs(err error) []slog.Attr {
 // ToSlogAttr is the alias for slog.GroupAttrs("error", ToSlogAttrs(err)...)
 func ToSlogAttr(err error) slog.Attr {
 	return slog.GroupAttrs("error", ToSlogAttrs(err)...)
+}
+
+// jsonCause returns a JSON-marshalable representation of the cause.
+// Errors that implement [json.Marshaler] are returned as-is.
+// Other errors are converted by [ToMap] because most errors
+// have no exported fields and are marshaled into "{}".
+func jsonCause(err error) any {
+	if err == nil {
+		return nil
+	}
+	if m, ok := err.(json.Marshaler); ok {
+		return m
+	}
+	return ToMap(err)
 }

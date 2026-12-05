@@ -1,6 +1,7 @@
 package errkit_test
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -179,4 +180,40 @@ func TestError_SlogAttrs(t *testing.T) {
 		}
 		tester.AssertDeepEqual(t, want, got)
 	})
+}
+
+func TestError_MarshalJSON(t *testing.T) {
+	t.Parallel()
+	testCases := map[string]struct {
+		err  *errkit.Error
+		want string
+	}{
+		"nil": {
+			err:  nil,
+			want: `null`,
+		},
+		"message": {
+			err:  &errkit.Error{Message: "m"},
+			want: `{"message":"m"}`,
+		},
+		"all": {
+			err:  &errkit.Error{Message: "m", Detail: "d", Cause: io.EOF},
+			want: `{"message":"m","detail":"d","cause":{"message":"EOF"}}`,
+		},
+		"joined cause": {
+			err:  &errkit.Error{Message: "m", Cause: errors.Join(io.EOF, io.ErrUnexpectedEOF)},
+			want: `{"message":"m","cause":{"causes":[{"message":"EOF"},{"message":"unexpected EOF"}],"message":"EOF\nunexpected EOF"}}`,
+		},
+		"instance cause": {
+			err:  &errkit.Error{Message: "m", Cause: &errkit.ErrInstance{Code: "c", Kind: "k", Message: "M"}},
+			want: `{"message":"m","cause":{"code":"c","kind":"k","message":"M"}}`,
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			b, err := json.Marshal(tc.err)
+			tester.AssertEqual(t, nil, err)
+			tester.AssertEqual(t, tc.want, string(b))
+		})
+	}
 }
