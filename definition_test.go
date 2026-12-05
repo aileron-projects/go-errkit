@@ -1,6 +1,7 @@
 package errkit_test
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -424,4 +425,54 @@ func TestErrInstance_SlogAttrs(t *testing.T) {
 		}
 		t.Error("frame does not exist.")
 	})
+}
+
+func TestErrInstance_MarshalJSON(t *testing.T) {
+	t.Parallel()
+	testCases := map[string]struct {
+		err  *errkit.ErrInstance
+		want string
+	}{
+		"nil": {
+			err:  nil,
+			want: `null`,
+		},
+		"minimum": {
+			err:  &errkit.ErrInstance{Code: "c", Kind: "k", Message: "m"},
+			want: `{"code":"c","kind":"k","message":"m"}`,
+		},
+		"all": {
+			err: &errkit.ErrInstance{
+				Code: "c", Kind: "k", Instance: "i", Message: "m",
+				Attrs:  map[string]string{"b": "2", "a": "1"},
+				Frames: []errkit.Frame{{Pkg: "p", File: "f.go", Func: "fn", Line: 1}},
+				Cause:  io.EOF,
+			},
+			want: `{"cause":{"message":"EOF"},"code":"c","kind":"k","instance":"i","message":"m",` +
+				`"attrs":{"a":"1","b":"2"},"frames":[{"pkg":"p","file":"f.go","func":"fn","line":1}]}`,
+		},
+		"wrapped cause": {
+			err:  &errkit.ErrInstance{Code: "c", Kind: "k", Message: "m", Cause: fmt.Errorf("w [%w]", io.EOF)},
+			want: `{"cause":{"causes":[{"message":"EOF"}],"message":"w [EOF]"},"code":"c","kind":"k","message":"m"}`,
+		},
+		"instance cause": {
+			err:  &errkit.ErrInstance{Code: "c", Kind: "k", Message: "m", Cause: &errkit.ErrInstance{Code: "C", Kind: "K", Message: "M"}},
+			want: `{"cause":{"code":"C","kind":"K","message":"M"},"code":"c","kind":"k","message":"m"}`,
+		},
+		"error cause": {
+			err:  &errkit.ErrInstance{Code: "c", Kind: "k", Message: "m", Cause: &errkit.Error{Message: "M", Cause: io.EOF}},
+			want: `{"cause":{"message":"M","cause":{"message":"EOF"}},"code":"c","kind":"k","message":"m"}`,
+		},
+		"typed nil cause": {
+			err:  &errkit.ErrInstance{Code: "c", Kind: "k", Message: "m", Cause: (*errkit.ErrInstance)(nil)},
+			want: `{"cause":null,"code":"c","kind":"k","message":"m"}`,
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			b, err := json.Marshal(tc.err)
+			tester.AssertEqual(t, nil, err)
+			tester.AssertEqual(t, tc.want, string(b))
+		})
+	}
 }

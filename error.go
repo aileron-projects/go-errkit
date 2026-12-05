@@ -1,6 +1,7 @@
 package errkit
 
 import (
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -104,4 +105,21 @@ func (e *Error) SlogAttrs() []slog.Attr {
 // SlogAttr is the alias for slog.GroupAttrs("error", e.SlogAttrs()...)
 func (e *Error) SlogAttr() slog.Attr {
 	return slog.GroupAttrs("error", e.SlogAttrs()...)
+}
+
+// MarshalJSON implements [json.Marshaler].
+// Error is marshaled as {"message":"...","detail":"...","cause":{...}}.
+func (e *Error) MarshalJSON() ([]byte, error) {
+	if e == nil {
+		return []byte("null"), nil
+	}
+	return json.Marshal(&struct {
+		Message string `json:"message"`
+		Detail  string `json:"detail,omitempty"`
+		Cause   any    `json:"cause,omitempty"`
+	}{
+		Message: e.Message,
+		Detail:  e.Detail,
+		Cause:   jsonCause(e.Cause),
+	})
 }

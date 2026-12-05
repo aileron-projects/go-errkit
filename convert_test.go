@@ -1,10 +1,12 @@
 package errkit_test
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/aileron-projects/go-errkit"
@@ -89,4 +91,13 @@ func TestToSlogAttrs(t *testing.T) {
 		}
 		tester.AssertDeepEqual(t, want, m)
 	})
+}
+
+func TestMarshalJSON_NewStack(t *testing.T) {
+	t.Parallel()
+	def := errkit.NewErrDefinition("c", "k", "m", nil, nil)
+	b, err := json.Marshal(def.NewStack(io.EOF))
+	tester.AssertEqual(t, nil, err)
+	tester.AssertEqual(t, true, strings.Contains(string(b), `"frames":[{"pkg":`))
+	tester.AssertEqual(t, true, strings.Contains(string(b), `"cause":{"message":"EOF"}`))
 }
