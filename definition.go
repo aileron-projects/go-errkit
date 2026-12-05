@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"maps"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -130,8 +131,8 @@ func (e *ErrInstance) Error() string {
 	_, _ = builder.WriteString(e.Message)
 	if len(e.Attrs) > 0 {
 		kvs := make([]string, 0, len(e.Attrs))
-		for k, v := range e.Attrs {
-			kvs = append(kvs, k+"="+v)
+		for _, k := range slices.Sorted(maps.Keys(e.Attrs)) { // Sort for deterministic output.
+			kvs = append(kvs, k+"="+e.Attrs[k])
 		}
 		_, _ = builder.WriteString(" (" + strings.Join(kvs, ",") + ")")
 	}
@@ -193,8 +194,8 @@ func (e *ErrInstance) SlogAttrs() []slog.Attr {
 	}
 	if e.Attrs != nil {
 		aa := make([]slog.Attr, 0, len(e.Attrs))
-		for k, v := range e.Attrs {
-			aa = append(aa, slog.String(k, v))
+		for _, k := range slices.Sorted(maps.Keys(e.Attrs)) { // Sort for deterministic output.
+			aa = append(aa, slog.String(k, e.Attrs[k]))
 		}
 		a = append(a, slog.GroupAttrs("attrs", aa...))
 	}
