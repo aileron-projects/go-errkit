@@ -1,6 +1,7 @@
 package errkit
 
 import (
+	"path"
 	"runtime"
 	"strconv"
 	"strings"
@@ -11,7 +12,8 @@ import (
 type Frame struct {
 	// Pkg is go package name of the caller.
 	Pkg string `json:"pkg" msgpack:"pkg" toml:"pkg" xml:"pkg" yaml:"pkg"`
-	// File is the file name of the caller.
+	// File is the file name of the caller without directories.
+	// For example "frame.go".
 	File string `json:"file" msgpack:"file" toml:"file" xml:"file" yaml:"file"`
 	// Func is the function name of the caller.
 	Func string `json:"func" msgpack:"func" toml:"func" xml:"func" yaml:"func"`
@@ -60,13 +62,18 @@ func callerFrames(skip int) []Frame {
 	return fs
 }
 
+// frame converts [runtime.Frame] into [Frame].
+// File is the base name of the file so that it does not depend on
+// the build environment such as absolute paths or the -trimpath flag.
 func frame(f runtime.Frame) Frame {
-	file := f.File
+	file := ""
+	if f.File != "" {
+		file = path.Base(f.File) // runtime uses '/' as the separator on all OS.
+	}
 	pkg, fn, pkgfn := "", f.Function, f.Function // pkgfn is "<Pkg>.<Func>"
 	slash := max(0, strings.LastIndexByte(pkgfn, '/'))
 	if dot := strings.IndexByte(pkgfn[slash:], '.'); dot >= 0 {
 		pkg, fn = pkgfn[:slash+dot], pkgfn[slash+dot+1:]
-		file = strings.TrimPrefix(strings.TrimPrefix(file, pkg), "/")
 	}
 	return Frame{
 		Pkg:  pkg,
