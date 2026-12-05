@@ -176,6 +176,10 @@ func TestErrInstance_Error(t *testing.T) {
 			err:  &errkit.ErrInstance{Code: "c", Kind: "k", Message: "m", Attrs: map[string]string{"foo": "bar"}},
 			want: "c k :m (foo=bar)",
 		},
+		"multiple attrs sorted": {
+			err:  &errkit.ErrInstance{Code: "c", Kind: "k", Message: "m", Attrs: map[string]string{"d": "4", "b": "2", "a": "1", "c": "3"}},
+			want: "c k :m (a=1,b=2,c=3,d=4)",
+		},
 		"cause": {
 			err:  &errkit.ErrInstance{Code: "c", Kind: "k", Message: "m", Cause: io.EOF},
 			want: "c k :m [EOF]",
@@ -354,6 +358,18 @@ func TestErrInstance_SlogAttrs(t *testing.T) {
 			slog.GroupAttrs("attrs", slog.String("foo", "bar")),
 		}
 		tester.AssertDeepEqual(t, want, got)
+	})
+	t.Run("multiple attrs sorted", func(t *testing.T) {
+		e := &errkit.ErrInstance{Attrs: map[string]string{"d": "4", "b": "2", "a": "1", "c": "3"}}
+		want := []slog.Attr{
+			slog.String("code", ""),
+			slog.String("kind", ""),
+			slog.String("message", ""),
+			slog.GroupAttrs("attrs", slog.String("a", "1"), slog.String("b", "2"), slog.String("c", "3"), slog.String("d", "4")),
+		}
+		for range 100 { // Map iteration order is random, so check repeatedly.
+			tester.AssertDeepEqual(t, want, e.SlogAttrs())
+		}
 	})
 	t.Run("instance", func(t *testing.T) {
 		e := &errkit.ErrInstance{Instance: "ABC"}
