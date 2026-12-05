@@ -4,71 +4,91 @@
 
 [![Release](https://img.shields.io/github/v/release/aileron-projects/go-errkit?sort=semver)](https://github.com/aileron-projects/go-errkit/releases)
 [![Reference](https://pkg.go.dev/badge/github.com/aileron-projects/go-errkit.svg)](https://pkg.go.dev/github.com/aileron-projects/go-errkit)
-[![DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/aileron-projects/go-errkit)
 [![Test](https://github.com/aileron-projects/go-errkit/actions/workflows/test.yaml/badge.svg)](https://github.com/aileron-projects/go-errkit/actions/workflows/test.yaml)
-
-[![Insights](https://badgen.net/badge/Insights/open%2Fsource%2Finsights/cyan)](https://deps.dev/go/github.com%2Faileron-projects%2Fgo-errkit)
-[![Insights](https://badgen.net/badge/Insights/OSS%2FInsight/orange)](https://ossinsight.io/analyze/aileron-projects/go-errkit)
+[![Wiki](https://img.shields.io/badge/-DeepWiki-grey?logo=github)](https://deepwiki.com/aileron-projects/go-errkit)
+[![Insights](https://img.shields.io/badge/-OSS%20Insights-grey?logo=github)](https://deps.dev/go/github.com%2Faileron-projects%2Fgo-errkit)
 
 </div>
 
 # go-errkit
 
-**Go library for errors and exceptions.**
+**Structured errors for Go, with first-class `log/slog` support.**
+
+go-errkit helps you define errors once (code, kind, message, attributes),
+create them anywhere, and log them as structured data.
+It works with the standard `errors` package (`errors.Is`, `errors.Unwrap`, `errors.Join`).
 
 ## Features
 
-- Simple and structural error (`Error`).
-- Error definition and instanciation features(`ErrDefinition`, `ErrInstance`).
-- SLogger integration.
-- Easy stack frames manipulation.
-- Application-wide error handlers.
+- **Error definitions**: `ErrDefinition` declares an error by code and kind. `ErrInstance` is created from it.
+- **Simple errors**: `Error` holds a message, a detail, and a cause.
+- **slog integration**: every error can be logged as a structured group with `SlogAttr()`.
+- **Stack frames**: `NewStack` records the caller's stack frames.
+- **Conversion helpers**: `ToMap` and `ToSlogAttrs` work with any `error`, including wrapped and joined errors.
+- **Tracing**: set an environment variable to print every error instantiation, for debugging.
 
-## Usages
+## Installation
 
-### Error definition and instanciation
-
-Use `NewErrDefinition` to create a new definition.
-`New` and `NewStack` creates a new error instance from the defition.
-
-```go
-// Define error.
-// Definition has code, kind, message, attributes and instance id generation func.
-E123 := errkit.NewErrDefinition("E123", "KindXXX", "example error. foo=%s", map[string]string{"type": "server"}, instanceID)
-
-// Instanciate an error from definition.
-// "FOO" will be the args for message. 
-//   i.e. fmt.Sprintf("example error. foo=%s", "FOO)
-ins123 := E123.New(nil, "FOO")
+```sh
+go get github.com/aileron-projects/go-errkit
 ```
 
-The `ins123` can be used for logging.
+## Usage
+
+### Define and create errors
 
 ```go
-fmt.Println(ins123)
-// E123 KindXXX :example error. foo=FOO (type=server)
+// Code, kind, message format, attributes, and an optional instance ID generator.
+var ErrNotFound = errkit.NewErrDefinition(
+    "E404", "NotFound", "resource not found. id=%s",
+    map[string]string{"type": "client"}, nil,
+)
 
-fmt.Println(ins123.Error())
-// E123 KindXXX :example error. foo=FOO (type=server)
+err := ErrNotFound.New(io.EOF, "user-1") // Use NewStack to also record stack frames.
 
-lgJSON := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-lgJSON.InfoContext(context.Background(), "JSON logger.",ins123.SlogAttr())
-// {"time":"2026-08-06T08:31:03.6992616+09:00","level":"INFO","msg":"JSON logger.","error":{"code":"E123","kind":"KindXXX","message":"example error. foo=FOO","attrs":{"type":"server"}}}
-
-lgText := slog.New(slog.NewTextHandler(os.Stdout, nil))
-lgText.InfoContext(context.Background(), "Text logger.", ins123.SlogAttr())
-// time=2026-08-06T08:31:03.732+09:00 level=INFO msg="Text logger." error.code=E123 error.kind=KindXXX error.message="example error. foo=FOO" error.attrs.type=server
+fmt.Println(err)
+// E404 NotFound :resource not found. id=user-1 (type=client) [EOF]
 ```
 
-### Enviromental Variables
+### Check errors
 
-- `GO_ERRKIT_TRACE_ENABLED`: enables ErrDefinition to output tracing info of instanciation.
+`errors.Is` matches `ErrInstance` values by **code and kind**.
+The message, attributes, and instance ID are not compared.
+
+```go
+errors.Is(err, ErrNotFound.New(nil)) // true
+ErrNotFound.Instanciated(err)        // true. It also checks wrapped errors.
+errors.Is(err, io.EOF)               // true. The cause is unwrapped.
+```
+
+### Log with slog
+
+```go
+logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+logger.Error("request failed", err.SlogAttr())
+// {"time":"...","level":"ERROR","msg":"request failed","error":{"code":"E404","kind":"NotFound","message":"resource not found. id=user-1","attrs":{"type":"client"},"cause":{"message":"EOF"}}}
+```
+
+Use `errkit.ToSlogAttr(err)` or `errkit.ToMap(err)` for any `error`, including errors that are not from errkit.
+
+### Simple errors
+
+```go
+err := errkit.NewError(io.EOF, "read failed", "file=%s", "a.txt")
+fmt.Println(err)
+// read failed file=a.txt [EOF]
+```
+
+`errors.Is` matches `Error` values by message.
+
+## Environment Variables
+
+| Variable                    | Description                                              |
+| --------------------------- | -------------------------------------------------------- |
+| `GO_ERRKIT_TRACE_ENABLED=1` | Print a trace to stdout each time `ErrDefinition` creates an error. Use it only for debugging. |
 
 ## Docs & Examples
 
-- GoDoc: <https://pkg.go.dev/github.com/aileron-projects/go-errkit>
-- Examples:
-  - [example_test.go](./example_test.go)
-  - Error definitions and instanciation: [examples/instanciation/](./examples/instanciation/)
-
-## References
+- API reference: <https://pkg.go.dev/github.com/aileron-projects/go-errkit>
+- [example_test.go](./example_test.go)
+- [examples/instanciation/](./examples/instanciation/): creating, logging, and tracing errors
