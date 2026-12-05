@@ -40,17 +40,27 @@ type ErrDefinition struct {
 	Instance func() string
 }
 
-// Instanciated returns if this definition instanciated the err.
-// The err will be unwrapped if possible.
+// Instanciated returns if this definition instanciated the err
+// or any error in its tree.
+// The tree is traversed in the same manner as [errors.Is],
+// following both "Unwrap() error" and "Unwrap() []error".
+// Only [ErrInstance] is compared, by its Code and Kind.
 func (d *ErrDefinition) Instanciated(err error) bool {
-	for err != nil {
-		e, ok := err.(*ErrInstance)
-		if ok {
-			return d.Code == e.Code && d.Kind == e.Kind
-		}
-		err = errors.Unwrap(err)
+	if err == nil {
+		return false
 	}
-	return false
+	if e, ok := err.(*ErrInstance); ok {
+		if e == nil {
+			return false // Typed nil. Unwrap would panic.
+		}
+		if d.Code == e.Code && d.Kind == e.Kind {
+			return true
+		}
+	}
+	if e := UnwrapErr(err); e != nil {
+		return d.Instanciated(e)
+	}
+	return slices.ContainsFunc(UnwrapErrs(err), d.Instanciated)
 }
 
 // New returns a new error instance from the definition.
@@ -86,7 +96,7 @@ func (d *ErrDefinition) NewStack(cause error, values ...any) *ErrInstance {
 	e := cause
 	for e != nil {
 		ee, ok := e.(*ErrInstance)
-		if ok && len(ee.Frames) > 0 {
+		if ok && ee != nil && len(ee.Frames) > 0 {
 			traceTo(os.Stdout, err) // Trace instanciation.
 			return err
 		}
@@ -119,7 +129,11 @@ type ErrInstance struct {
 }
 
 // Error implements [error] interface.
+// Error returns "<nil>" for a nil receiver.
 func (e *ErrInstance) Error() string {
+	if e == nil {
+		return "<nil>"
+	}
 	var builder strings.Builder
 	builder.Grow(100)
 	_, _ = builder.WriteString(e.Code + " ")
@@ -146,21 +160,29 @@ func (e *ErrInstance) Error() string {
 
 // Unwrap returns the inner error if any.
 func (e *ErrInstance) Unwrap() error {
+	if e == nil {
+		return nil
+	}
 	return e.Cause
 }
 
 // Is returns if this error is identical to the given error.
 // This can be used with [errors.Is].
+// Is returns false when the receiver or the given error is a nil *ErrInstance.
 func (e *ErrInstance) Is(err error) bool {
 	ee, ok := err.(*ErrInstance)
-	if ok {
+	if ok && e != nil && ee != nil {
 		return e.Code == ee.Code && e.Kind == ee.Kind
 	}
 	return false
 }
 
 // Map returns error information as map.
+// Map returns nil for a nil receiver.
 func (e *ErrInstance) Map() map[string]any {
+	if e == nil {
+		return nil
+	}
 	m := map[string]any{
 		"code":    e.Code,
 		"kind":    e.Kind,
@@ -186,7 +208,11 @@ func (e *ErrInstance) Map() map[string]any {
 }
 
 // SlogAttrs returns error information as [slog.Attr].
+// SlogAttrs returns nil for a nil receiver.
 func (e *ErrInstance) SlogAttrs() []slog.Attr {
+	if e == nil {
+		return nil
+	}
 	a := []slog.Attr{
 		slog.String("code", e.Code),
 		slog.String("kind", e.Kind),
