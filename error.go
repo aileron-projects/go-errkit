@@ -8,16 +8,29 @@ import (
 )
 
 // NewError returns a new instance of [Error].
-func NewError(cause error, message, detail string, a ...any) *Error {
+// The detail is used as-is without formatting.
+// Use [NewErrorf] to format the detail.
+func NewError(cause error, message, detail string) *Error {
 	return &Error{
 		Cause:   cause,
 		Message: message,
-		Detail:  fmt.Sprintf(detail, a...),
+		Detail:  detail,
+	}
+}
+
+// NewErrorf returns a new instance of [Error].
+// The detail is formatted by [fmt.Sprintf] with the format and a.
+// Use [NewError] when the detail does not need formatting.
+func NewErrorf(cause error, message, format string, a ...any) *Error {
+	return &Error{
+		Cause:   cause,
+		Message: message,
+		Detail:  fmt.Sprintf(format, a...),
 	}
 }
 
 // Error is a basic error type.
-// Use [NewError] to create an instance.
+// Use [NewError] or [NewErrorf] to create an instance.
 type Error struct {
 	// Cause is the cause of this error, or the inner error.
 	Cause error

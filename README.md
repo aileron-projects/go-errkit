@@ -21,7 +21,7 @@ It works with the standard `errors` package (`errors.Is`, `errors.Unwrap`, `erro
 ## Features
 
 - **Error definitions**: `ErrDefinition` declares an error by code and kind. `ErrInstance` is created from it.
-- **Simple errors**: `Error` holds a message, a detail, and a cause.
+- **Simple errors**: `Error` holds a message, a detail, and a cause. Use `NewError`, or `NewErrorf` to format the detail.
 - **slog integration**: every error can be logged as a structured group with `SlogAttr()`.
 - **Stack frames**: `NewStack` records the caller's stack frames.
 - **Conversion helpers**: `ToMap` and `ToSlogAttrs` work with any `error`, including wrapped and joined errors.
@@ -74,7 +74,11 @@ Use `errkit.ToSlogAttr(err)` or `errkit.ToMap(err)` for any `error`, including e
 ### Simple errors
 
 ```go
-err := errkit.NewError(io.EOF, "read failed", "file=%s", "a.txt")
+err := errkit.NewError(io.EOF, "read failed", "file=a.txt")
+fmt.Println(err)
+// read failed file=a.txt [EOF]
+
+err = errkit.NewErrorf(io.EOF, "read failed", "file=%s", "a.txt") // Format the detail.
 fmt.Println(err)
 // read failed file=a.txt [EOF]
 ```

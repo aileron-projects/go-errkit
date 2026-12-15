@@ -25,7 +25,7 @@ func ExampleError_SlogAttrs() {
 	lgJSON := slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	lgText := slog.New(slog.NewTextHandler(os.Stdout, opts))
 
-	err := errkit.NewError(io.EOF, "example", "foo=%s", "bar")
+	err := errkit.NewErrorf(io.EOF, "example", "foo=%s", "bar")
 
 	lgJSON.InfoContext(context.Background(), "message.", "error", err.SlogAttrs())
 	lgText.InfoContext(context.Background(), "message.", "error", err.SlogAttrs())
@@ -41,7 +41,7 @@ func ExampleError_SlogAttr() {
 	lgJSON := slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	lgText := slog.New(slog.NewTextHandler(os.Stdout, opts))
 
-	err := errkit.NewError(io.EOF, "example", "foo=%s", "bar")
+	err := errkit.NewErrorf(io.EOF, "example", "foo=%s", "bar")
 
 	lgJSON.InfoContext(context.Background(), "message.", err.SlogAttr())
 	lgText.InfoContext(context.Background(), "message.", err.SlogAttr())
@@ -130,13 +130,13 @@ func ExampleErrDefinition_New() {
 	def := errkit.NewErrDefinition("E123", "KindXXX", "example error. foo=%s bar=%s.", map[string]string{"foo": "bar"}, nil)
 
 	fmt.Println(def.New(nil, "FOO", "BAR").Error())        // With arguments.
-	fmt.Println(def.New(nil).Error())                      // No arguments.
+	fmt.Println(def.New(nil).Error())                      // No arguments. The message is used as-is.
 	fmt.Println(def.New(nil, "FOO").Error())               // Insufficient arguments.
 	fmt.Println(def.New(nil, "FOO", "BAR", "BAZ").Error()) // Too many arguments.
 	fmt.Println(def.New(io.EOF, "FOO", "BAR").Error())     // With inner error.
 	// Output:
 	// E123 KindXXX :example error. foo=FOO bar=BAR. (foo=bar)
-	// E123 KindXXX :example error. foo=%!s(MISSING) bar=%!s(MISSING). (foo=bar)
+	// E123 KindXXX :example error. foo=%s bar=%s. (foo=bar)
 	// E123 KindXXX :example error. foo=FOO bar=%!s(MISSING). (foo=bar)
 	// E123 KindXXX :example error. foo=FOO bar=BAR.%!(EXTRA string=BAZ) (foo=bar)
 	// E123 KindXXX :example error. foo=FOO bar=BAR. (foo=bar) [EOF]

@@ -12,6 +12,56 @@ import (
 	"github.com/aileron-projects/go-tester"
 )
 
+func TestNewError(t *testing.T) {
+	t.Parallel()
+	testCases := map[string]struct {
+		cause  error
+		detail string
+		want   string
+	}{
+		"empty detail":    {detail: "", want: ""},
+		"plain detail":    {detail: "foo=bar", want: "foo=bar"},
+		"verb in detail":  {detail: "foo=%s", want: "foo=%s"},
+		"percent":         {detail: "rate=100%", want: "rate=100%"},
+		"escaped percent": {detail: "rate=100%%", want: "rate=100%%"},
+		"with cause":      {cause: io.EOF, detail: "d", want: "d"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			err := errkit.NewError(tc.cause, "m", tc.detail)
+			tester.AssertEqual(t, tc.cause, err.Cause)
+			tester.AssertEqual(t, "m", err.Message)
+			tester.AssertEqual(t, tc.want, err.Detail)
+		})
+	}
+}
+
+func TestNewErrorf(t *testing.T) {
+	t.Parallel()
+	testCases := map[string]struct {
+		err  *errkit.Error
+		want string
+	}{
+		"no verbs":        {err: errkit.NewErrorf(nil, "m", "foo=bar"), want: "foo=bar"},
+		"with args":       {err: errkit.NewErrorf(nil, "m", "foo=%s", "bar"), want: "foo=bar"},
+		"multiple args":   {err: errkit.NewErrorf(nil, "m", "%s=%d", "n", 1), want: "n=1"},
+		"escaped percent": {err: errkit.NewErrorf(nil, "m", "rate=%d%%", 100), want: "rate=100%"},
+		"percent in arg":  {err: errkit.NewErrorf(nil, "m", "rate=%s", "100%"), want: "rate=100%"},
+		"with cause":      {err: errkit.NewErrorf(io.EOF, "m", "foo=%s", "bar"), want: "foo=bar"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			tester.AssertEqual(t, "m", tc.err.Message)
+			tester.AssertEqual(t, tc.want, tc.err.Detail)
+		})
+	}
+	t.Run("cause", func(t *testing.T) {
+		err := errkit.NewErrorf(io.EOF, "m", "foo=%s", "bar")
+		tester.AssertEqual(t, io.EOF, err.Cause)
+		tester.AssertEqual(t, "m foo=bar [EOF]", err.Error())
+	})
+}
+
 func TestError_Unwrap(t *testing.T) {
 	t.Parallel()
 	e := &errkit.Error{Cause: io.EOF}
