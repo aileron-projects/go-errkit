@@ -1,7 +1,7 @@
 package errkit
 
 import (
-	"path"
+	"net/url"
 	"runtime"
 	"strconv"
 	"strings"
@@ -10,12 +10,18 @@ import (
 // Frame holds the location of a stack frame.
 // See also [runtime.Frame].
 type Frame struct {
-	// Pkg is the Go package path of the caller.
+	// Pkg is the import path of the package of the caller's function.
+	// For example, "gopkg.in/yaml.v3". It is "main" for the main package.
 	Pkg string `json:"pkg" msgpack:"pkg" toml:"pkg" xml:"pkg" yaml:"pkg"`
 	// File is the file name of the caller without directories.
 	// For example, "frame.go".
+	// The file is in the directory of the package Pkg, so Pkg and File
+	// identify the file. There are exceptions. A closure inlined into
+	// a function of another package has the Pkg of that function.
+	// A "//line" directive can specify a file in any directory.
 	File string `json:"file" msgpack:"file" toml:"file" xml:"file" yaml:"file"`
-	// Func is the function name of the caller.
+	// Func is the function name of the caller without the package path.
+	// Methods and closures are included, e.g. "(*T).Method" or "F.func1".
 	Func string `json:"func" msgpack:"func" toml:"func" xml:"func" yaml:"func"`
 	// Line is the line number of the caller.
 	Line int `json:"line" msgpack:"line" toml:"line" xml:"line" yaml:"line"`
@@ -67,15 +73,24 @@ func callerFrames(skip int) []Frame {
 // frame converts [runtime.Frame] into [Frame].
 // File is set to the base name of the file so that it does not depend on
 // the build environment such as absolute paths or the -trimpath flag.
+// It also keeps the paths of the build machine out of logs.
 func frame(f runtime.Frame) Frame {
-	file := ""
-	if f.File != "" {
-		file = path.Base(f.File) // runtime uses '/' as the separator on all OS.
-	}
-	pkg, fn, pkgfn := "", f.Function, f.Function // pkgfn is "<Pkg>.<Func>"
-	slash := max(0, strings.LastIndexByte(pkgfn, '/'))
-	if dot := strings.IndexByte(pkgfn[slash:], '.'); dot >= 0 {
-		pkg, fn = pkgfn[:slash+dot], pkgfn[slash+dot+1:]
+	// The compiler records file paths with '/' as the separator on all OS,
+	// including Windows, so the file name is after the last '/'.
+	file := f.File[strings.LastIndexByte(f.File, '/')+1:]
+	// f.Function is "<Pkg>.<Func>". The package path cannot contain '.'
+	// after the last '/' because the compiler escapes it as "%2e"
+	// (e.g. "gopkg.in/yaml%2ev3.Marshal"), so the first '.' after
+	// the last '/' separates the package path and the function name.
+	pkg, fn := "", f.Function
+	slash := max(0, strings.LastIndexByte(fn, '/'))
+	if dot := strings.IndexByte(fn[slash:], '.'); dot >= 0 {
+		pkg, fn = fn[:slash+dot], fn[slash+dot+1:]
+		// The escape format is the same as URL percent-encoding.
+		// Malformed escapes are left as-is.
+		if p, err := url.PathUnescape(pkg); err == nil {
+			pkg = p
+		}
 	}
 	return Frame{
 		Pkg:  pkg,
