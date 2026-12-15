@@ -65,13 +65,6 @@ func (d *ErrDefinition) Instantiated(err error) bool {
 	return slices.ContainsFunc(UnwrapErrs(err), d.Instantiated)
 }
 
-// Instanciated is a misspelled alias for [ErrDefinition.Instantiated].
-//
-// Deprecated: Use [ErrDefinition.Instantiated] instead.
-func (d *ErrDefinition) Instanciated(err error) bool {
-	return d.Instantiated(err)
-}
-
 // New returns a new error instance created from the definition.
 // Use [ErrDefinition.NewStack] when stack frames are needed.
 func (d *ErrDefinition) New(cause error, values ...any) *ErrInstance {
