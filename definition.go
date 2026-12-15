@@ -43,12 +43,12 @@ type ErrDefinition struct {
 	Instance func() string
 }
 
-// Instantiated reports whether err or any error in its tree
-// was instantiated from this definition.
+// Match reports whether err or any error in its tree
+// was created from this definition.
 // The tree is traversed in the same manner as [errors.Is],
 // following both "Unwrap() error" and "Unwrap() []error".
 // Only [ErrInstance] is compared, by its Code and Kind.
-func (d *ErrDefinition) Instantiated(err error) bool {
+func (d *ErrDefinition) Match(err error) bool {
 	if err == nil {
 		return false
 	}
@@ -61,9 +61,9 @@ func (d *ErrDefinition) Instantiated(err error) bool {
 		}
 	}
 	if e := UnwrapErr(err); e != nil {
-		return d.Instantiated(e)
+		return d.Match(e)
 	}
-	return slices.ContainsFunc(UnwrapErrs(err), d.Instantiated)
+	return slices.ContainsFunc(UnwrapErrs(err), d.Match)
 }
 
 // New returns a new error instance created from the definition.

@@ -141,3 +141,22 @@ func ExampleErrDefinition_New() {
 	// E123 KindXXX :example error. foo=FOO bar=BAR.%!(EXTRA string=BAZ) (foo=bar)
 	// E123 KindXXX :example error. foo=FOO bar=BAR. (foo=bar) [EOF]
 }
+
+func ExampleErrDefinition_Match() {
+	errNotFound := errkit.NewErrDefinition("E404", "NotFound", "resource not found. id=%s", nil, nil)
+	errConflict := errkit.NewErrDefinition("E409", "Conflict", "resource conflicts. id=%s", nil, nil)
+
+	err := errNotFound.New(io.EOF, "user-1")
+
+	fmt.Println(errNotFound.Match(err))                                   // Created from errNotFound.
+	fmt.Println(errNotFound.Match(fmt.Errorf("wrapped [%w]", err)))       // Wrapped.
+	fmt.Println(errNotFound.Match(errors.Join(io.ErrUnexpectedEOF, err))) // Joined.
+	fmt.Println(errConflict.Match(err))                                   // Created from another definition.
+	fmt.Println(errNotFound.Match(io.EOF))                                // Not an ErrInstance.
+	// Output:
+	// true
+	// true
+	// true
+	// false
+	// false
+}

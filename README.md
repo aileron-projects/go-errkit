@@ -52,13 +52,14 @@ fmt.Println(err)
 
 ### Check errors
 
-`errors.Is` matches `ErrInstance` values by **code and kind**.
+Use `Match` to check whether an error was created from a definition.
+It compares the **code and kind**, and also checks wrapped and joined errors.
 The message, attributes, and instance ID are not compared.
 
 ```go
-errors.Is(err, ErrNotFound.New(nil)) // true
-ErrNotFound.Instantiated(err)        // true. It also checks wrapped errors.
-errors.Is(err, io.EOF)               // true. The cause is unwrapped.
+ErrNotFound.Match(err)                      // true
+ErrNotFound.Match(fmt.Errorf("w: %w", err)) // true. Wrapped errors are also checked.
+errors.Is(err, io.EOF)                      // true. The cause is unwrapped.
 ```
 
 ### Log with slog
