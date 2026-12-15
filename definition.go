@@ -33,6 +33,7 @@ type ErrDefinition struct {
 	Kind string
 	// Message is the error message.
 	// Message is used as the format string for [fmt.Sprintf].
+	// When no values are given, Message is used as-is without formatting.
 	Message string
 	// Attrs are the attributes of the error.
 	// Attrs are copied to every instance.
@@ -72,7 +73,7 @@ func (d *ErrDefinition) New(cause error, values ...any) *ErrInstance {
 		Cause:   cause,
 		Code:    d.Code,
 		Kind:    d.Kind,
-		Message: fmt.Sprintf(d.Message, values...),
+		Message: sprintf(d.Message, values...),
 		Attrs:   maps.Clone(d.Attrs),
 	}
 	if d.Instance != nil {
@@ -92,7 +93,7 @@ func (d *ErrDefinition) NewStack(cause error, values ...any) *ErrInstance {
 		Cause:   cause,
 		Code:    d.Code,
 		Kind:    d.Kind,
-		Message: fmt.Sprintf(d.Message, values...),
+		Message: sprintf(d.Message, values...),
 		Attrs:   maps.Clone(d.Attrs),
 	}
 	if d.Instance != nil {
@@ -267,4 +268,14 @@ func (e *ErrInstance) MarshalJSON() ([]byte, error) {
 		Cause: jsonCause(e.Cause),
 		alias: (*alias)(e),
 	})
+}
+
+// sprintf formats the format string with args by [fmt.Sprintf].
+// When no args are given, sprintf returns the format as-is
+// so that messages containing '%' are not broken.
+func sprintf(format string, args ...any) string {
+	if len(args) == 0 {
+		return format
+	}
+	return fmt.Sprintf(format, args...)
 }

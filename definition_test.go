@@ -124,6 +124,14 @@ func TestErrDefinition_New(t *testing.T) {
 			instance: (&errkit.ErrDefinition{Code: "c", Kind: "k", Message: "foo=%s"}).New(nil, "xxx"),
 			want:     errkit.ErrInstance{Code: "c", Kind: "k", Message: "foo=xxx"},
 		},
+		"percent without values": {
+			instance: (&errkit.ErrDefinition{Code: "c", Kind: "k", Message: "100% done"}).New(nil),
+			want:     errkit.ErrInstance{Code: "c", Kind: "k", Message: "100% done"},
+		},
+		"percent with values": {
+			instance: (&errkit.ErrDefinition{Code: "c", Kind: "k", Message: "%d%% done"}).New(nil, 100),
+			want:     errkit.ErrInstance{Code: "c", Kind: "k", Message: "100% done"},
+		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
@@ -150,6 +158,12 @@ func TestErrDefinition_NewStack(t *testing.T) {
 		tester.AssertDeepEqual(t, w.Attrs, e.Attrs)
 		tester.AssertEqual(t, true, len(e.Frames) > 0)
 		tester.AssertEqual(t, nil, e.Cause)
+	})
+	t.Run("percent message", func(t *testing.T) {
+		ed := &errkit.ErrDefinition{Message: "100% done"}
+		tester.AssertEqual(t, "100% done", ed.NewStack(nil).Message)
+		ed = &errkit.ErrDefinition{Message: "%d%% done"}
+		tester.AssertEqual(t, "100% done", ed.NewStack(nil, 100).Message)
 	})
 	t.Run("cause without stack", func(t *testing.T) {
 		e := (&errkit.ErrDefinition{Code: "c", Kind: "k", Message: "m", Attrs: map[string]string{"foo": "bar"}}).NewStack(io.EOF)
