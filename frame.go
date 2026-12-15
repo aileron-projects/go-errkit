@@ -7,13 +7,13 @@ import (
 	"strings"
 )
 
-// Frame holds stack frame location.
+// Frame holds the location of a stack frame.
 // See also [runtime.Frame].
 type Frame struct {
-	// Pkg is go package name of the caller.
+	// Pkg is the Go package path of the caller.
 	Pkg string `json:"pkg" msgpack:"pkg" toml:"pkg" xml:"pkg" yaml:"pkg"`
 	// File is the file name of the caller without directories.
-	// For example "frame.go".
+	// For example, "frame.go".
 	File string `json:"file" msgpack:"file" toml:"file" xml:"file" yaml:"file"`
 	// Func is the function name of the caller.
 	Func string `json:"func" msgpack:"func" toml:"func" xml:"func" yaml:"func"`
@@ -21,6 +21,8 @@ type Frame struct {
 	Line int `json:"line" msgpack:"line" toml:"line" xml:"line" yaml:"line"`
 }
 
+// String returns the frame in the form
+// "Pkg:<pkg> File:<file> Func:<func> Line:<line>".
 func (f *Frame) String() string {
 	var builder strings.Builder
 	builder.Grow(80)
@@ -35,7 +37,7 @@ func (f *Frame) String() string {
 	return builder.String()
 }
 
-// callerFrame returns single caller frame.
+// callerFrame returns a single caller frame.
 func callerFrame(skip int) Frame {
 	pc := make([]uintptr, 1)
 	n := runtime.Callers(skip+2, pc)
@@ -63,7 +65,7 @@ func callerFrames(skip int) []Frame {
 }
 
 // frame converts [runtime.Frame] into [Frame].
-// File is the base name of the file so that it does not depend on
+// File is set to the base name of the file so that it does not depend on
 // the build environment such as absolute paths or the -trimpath flag.
 func frame(f runtime.Frame) Frame {
 	file := ""

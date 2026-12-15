@@ -9,7 +9,8 @@ import (
 	"github.com/kr/pretty"
 )
 
-// traceEnabled if true, error tracing is enabled mainly for debugging.
+// traceEnabled reports whether error tracing is enabled.
+// It is intended for debugging.
 var traceEnabled = os.Getenv("GO_ERRKIT_TRACE_ENABLED") == "1"
 
 // traceTo prints error trace information to w.

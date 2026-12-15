@@ -57,7 +57,7 @@ The message, attributes, and instance ID are not compared.
 
 ```go
 errors.Is(err, ErrNotFound.New(nil)) // true
-ErrNotFound.Instanciated(err)        // true. It also checks wrapped errors.
+ErrNotFound.Instantiated(err)        // true. It also checks wrapped errors.
 errors.Is(err, io.EOF)               // true. The cause is unwrapped.
 ```
 
@@ -91,4 +91,4 @@ fmt.Println(err)
 
 - API reference: <https://pkg.go.dev/github.com/aileron-projects/go-errkit>
 - [example_test.go](./example_test.go)
-- [examples/instanciation/](./examples/instanciation/): creating, logging, and tracing errors
+- [examples/instantiation/](./examples/instantiation/): creating, logging, and tracing errors

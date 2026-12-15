@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// NewErrDefinition returns a new instance of ErrDefinition.
-// See [ErrDefinition].
+// NewErrDefinition returns a new [ErrDefinition].
+// The attrs map is copied.
 func NewErrDefinition(code, kind, message string, attrs map[string]string, instance func() string) *ErrDefinition {
 	return &ErrDefinition{
 		Code:     code,
@@ -24,29 +24,30 @@ func NewErrDefinition(code, kind, message string, attrs map[string]string, insta
 	}
 }
 
-// ErrDefinition is the error definition.
+// ErrDefinition is an error definition.
 // Error instances are created from the definition.
 type ErrDefinition struct {
 	// Code is the error code.
 	Code string
-	// Kind is the error kind of this error.
+	// Kind is the error kind.
 	Kind string
 	// Message is the error message.
-	// Message will be formatted by [fmt.Sprintf].
+	// Message is used as the format string for [fmt.Sprintf].
 	Message string
-	// Attrs is the list of attributions.
-	// Attrs will be copied to all instances.
+	// Attrs are the attributes of the error.
+	// Attrs are copied to every instance.
 	Attrs map[string]string
 	// Instance returns an instance identifier.
+	// It can be nil.
 	Instance func() string
 }
 
-// Instanciated returns if this definition instanciated the err
-// or any error in its tree.
+// Instantiated reports whether err or any error in its tree
+// was instantiated from this definition.
 // The tree is traversed in the same manner as [errors.Is],
 // following both "Unwrap() error" and "Unwrap() []error".
 // Only [ErrInstance] is compared, by its Code and Kind.
-func (d *ErrDefinition) Instanciated(err error) bool {
+func (d *ErrDefinition) Instantiated(err error) bool {
 	if err == nil {
 		return false
 	}
@@ -59,13 +60,20 @@ func (d *ErrDefinition) Instanciated(err error) bool {
 		}
 	}
 	if e := UnwrapErr(err); e != nil {
-		return d.Instanciated(e)
+		return d.Instantiated(e)
 	}
-	return slices.ContainsFunc(UnwrapErrs(err), d.Instanciated)
+	return slices.ContainsFunc(UnwrapErrs(err), d.Instantiated)
 }
 
-// New returns a new error instance from the definition.
-// Use [ErrDefinition.NewStack] when stack frames are necessary.
+// Instanciated is a misspelled alias for [ErrDefinition.Instantiated].
+//
+// Deprecated: Use [ErrDefinition.Instantiated] instead.
+func (d *ErrDefinition) Instanciated(err error) bool {
+	return d.Instantiated(err)
+}
+
+// New returns a new error instance created from the definition.
+// Use [ErrDefinition.NewStack] when stack frames are needed.
 func (d *ErrDefinition) New(cause error, values ...any) *ErrInstance {
 	err := &ErrInstance{
 		Cause:   cause,
@@ -77,12 +85,15 @@ func (d *ErrDefinition) New(cause error, values ...any) *ErrInstance {
 	if d.Instance != nil {
 		err.Instance = d.Instance()
 	}
-	traceTo(os.Stdout, err) // Trace instanciation.
+	traceTo(os.Stdout, err) // Trace instantiation.
 	return err
 }
 
-// NewStack returns a new error instance from the definition.
-// Use [ErrDefinition.New] when stack frames are not necessary.
+// NewStack returns a new error instance created from the definition
+// with the caller's stack frames.
+// Stack frames are not recorded again if the cause chain already
+// contains an [ErrInstance] with stack frames.
+// Use [ErrDefinition.New] when stack frames are not needed.
 func (d *ErrDefinition) NewStack(cause error, values ...any) *ErrInstance {
 	err := &ErrInstance{
 		Cause:   cause,
@@ -98,38 +109,38 @@ func (d *ErrDefinition) NewStack(cause error, values ...any) *ErrInstance {
 	for e != nil {
 		ee, ok := e.(*ErrInstance)
 		if ok && ee != nil && len(ee.Frames) > 0 {
-			traceTo(os.Stdout, err) // Trace instanciation.
+			traceTo(os.Stdout, err) // Trace instantiation.
 			return err
 		}
 		e = errors.Unwrap(e)
 	}
 	err.Frames = callerFrames(1)
-	traceTo(os.Stdout, err) // Trace instanciation.
+	traceTo(os.Stdout, err) // Trace instantiation.
 	return err
 }
 
-// Error is the general error type.
+// ErrInstance is an error created from an [ErrDefinition].
 type ErrInstance struct {
-	// Cause is the error cause, or inner error.
+	// Cause is the cause of this error, or the inner error.
 	Cause error `json:"cause,omitempty" msgpack:"cause,omitempty" xml:"cause,omitempty" yaml:"cause,omitempty"`
-	// Code is the error code, name or alias for the error.
-	// Code is compared in [Errors.Is].
+	// Code is the error code, name, or alias of the error.
+	// Code is compared by [errors.Is].
 	Code string `json:"code" msgpack:"code" xml:"code" yaml:"code"`
 	// Kind is the error kind.
-	// Kind is compared in [Errors.Is].
+	// Kind is compared by [errors.Is].
 	Kind string `json:"kind" msgpack:"kind" xml:"kind" yaml:"kind"`
 	// Instance is the instance identifier.
-	// Instance is NOT compared in [Errors.Is].
+	// Instance is NOT compared by [errors.Is].
 	Instance string `json:"instance,omitempty" msgpack:"instance,omitempty" xml:"instance,omitempty" yaml:"instance,omitempty"`
 	// Message is the error message.
 	Message string `json:"message" msgpack:"message" xml:"message" yaml:"message"`
-	// Attrs are the attribution, or extra information, to this error.
+	// Attrs are the attributes, or extra information, of this error.
 	Attrs map[string]string `json:"attrs,omitempty" msgpack:"attrs,omitempty" xml:"attrs,omitempty" yaml:"attrs,omitempty"`
-	// Frames is the list of stack trace frames.
+	// Frames is the list of stack frames.
 	Frames []Frame `json:"frames,omitempty" msgpack:"frames,omitempty" xml:"frames,omitempty" yaml:"frames,omitempty"`
 }
 
-// Error implements [error] interface.
+// Error implements the [error] interface.
 // Error returns "<nil>" for a nil receiver.
 func (e *ErrInstance) Error() string {
 	if e == nil {
@@ -167,8 +178,9 @@ func (e *ErrInstance) Unwrap() error {
 	return e.Cause
 }
 
-// Is returns if this error is identical to the given error.
-// This can be used with [errors.Is].
+// Is reports whether this error matches the given error.
+// Two errors match when their Code and Kind are equal.
+// Is is called by [errors.Is].
 // Is returns false when the receiver or the given error is a nil *ErrInstance.
 func (e *ErrInstance) Is(err error) bool {
 	ee, ok := err.(*ErrInstance)
@@ -178,7 +190,7 @@ func (e *ErrInstance) Is(err error) bool {
 	return false
 }
 
-// Map returns error information as map.
+// Map returns the error information as a map.
 // Map returns nil for a nil receiver.
 func (e *ErrInstance) Map() map[string]any {
 	if e == nil {
@@ -208,7 +220,7 @@ func (e *ErrInstance) Map() map[string]any {
 	return m
 }
 
-// SlogAttrs returns error information as [slog.Attr].
+// SlogAttrs returns the error information as a slice of [slog.Attr].
 // SlogAttrs returns nil for a nil receiver.
 func (e *ErrInstance) SlogAttrs() []slog.Attr {
 	if e == nil {
@@ -242,14 +254,14 @@ func (e *ErrInstance) SlogAttrs() []slog.Attr {
 	return a
 }
 
-// SlogAttr returns error information as [slog.Attr].
-// SlogAttr is the alias for slog.GroupAttrs("error", e.SlogAttrs()...)
+// SlogAttr returns the error information as a [slog.Attr].
+// SlogAttr is shorthand for slog.GroupAttrs("error", e.SlogAttrs()...).
 func (e *ErrInstance) SlogAttr() slog.Attr {
 	return slog.GroupAttrs("error", e.SlogAttrs()...)
 }
 
 // MarshalJSON implements [json.Marshaler].
-// The Cause is marshaled with its error information instead of "{}".
+// The Cause is marshaled with its error information instead of as "{}".
 func (e *ErrInstance) MarshalJSON() ([]byte, error) {
 	if e == nil {
 		return []byte("null"), nil

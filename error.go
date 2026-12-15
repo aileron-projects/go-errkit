@@ -16,20 +16,20 @@ func NewError(cause error, message, detail string, a ...any) *Error {
 	}
 }
 
-// Error is the basic error struct.
+// Error is a basic error type.
 // Use [NewError] to create an instance.
 type Error struct {
-	// Cause is the cause of this error, or inner error.
+	// Cause is the cause of this error, or the inner error.
 	Cause error
 	// Message is the error message.
-	// Message is compared in the [Error.Is].
+	// Message is compared by [Error.Is].
 	Message string
 	// Detail is the error detail.
-	// Detail is NOT compared in the [Error.Is].
+	// Detail is NOT compared by [Error.Is].
 	Detail string
 }
 
-// Error implements [error].
+// Error implements the [error] interface.
 // Error returns "<nil>" for a nil receiver.
 func (e *Error) Error() string {
 	if e == nil {
@@ -58,8 +58,9 @@ func (e *Error) Unwrap() error {
 	return e.Cause
 }
 
-// Is returns if this error is identical to the given error.
-// This can be used with [errors.Is].
+// Is reports whether this error matches the given error.
+// Two errors match when their Message is equal.
+// Is is called by [errors.Is].
 // Is returns false when the receiver or the target is a nil *Error.
 func (e *Error) Is(target error) bool {
 	ee, ok := target.(*Error)
@@ -69,7 +70,7 @@ func (e *Error) Is(target error) bool {
 	return false
 }
 
-// Map returns error information in map.
+// Map returns the error information as a map.
 // Map returns nil for a nil receiver.
 func (e *Error) Map() map[string]any {
 	if e == nil {
@@ -85,7 +86,7 @@ func (e *Error) Map() map[string]any {
 	return m
 }
 
-// SlogAttrs returns error information as [slog.Attr].
+// SlogAttrs returns the error information as a slice of [slog.Attr].
 // SlogAttrs returns nil for a nil receiver.
 func (e *Error) SlogAttrs() []slog.Attr {
 	if e == nil {
@@ -101,8 +102,8 @@ func (e *Error) SlogAttrs() []slog.Attr {
 	return a
 }
 
-// SlogAttr returns error information as [slog.Attr].
-// SlogAttr is the alias for slog.GroupAttrs("error", e.SlogAttrs()...)
+// SlogAttr returns the error information as a [slog.Attr].
+// SlogAttr is shorthand for slog.GroupAttrs("error", e.SlogAttrs()...).
 func (e *Error) SlogAttr() slog.Attr {
 	return slog.GroupAttrs("error", e.SlogAttrs()...)
 }

@@ -1,9 +1,9 @@
-# Error instanciation example
+# Error instantiation example
 
 ## About the example
 
-This example shows how to instanciate an error from error definitions
-and how to output errors in log.
+This example shows how to instantiate an error from an error definition
+and how to output the error to logs.
 
 ## Run the example
 
@@ -11,7 +11,7 @@ and how to output errors in log.
 go run ./main.go
 ```
 
-This shows the error info in various format.
+The output shows the error information in various formats.
 
 ```txt
 E123 KindXXX 03145 :example error. foo=FOO (type=server)
@@ -20,21 +20,21 @@ E123 KindXXX 03145 :example error. foo=FOO (type=server)
 time=2026-08-16T14:50:18.339+09:00 level=INFO msg="Text logger." error.code=E123 error.kind=KindXXX error.message="example error. foo=FOO" error.attrs.type=server error.instance=03145
 ```
 
-## Tracing instanciation
+## Tracing instantiation
 
-Instanciation infos can be traced for debugging with environmental variable.
+Error instantiation can be traced for debugging by setting an environment variable.
 
-Use `GO_ERRKIT_TRACE_ENABLED=1`.
+Set `GO_ERRKIT_TRACE_ENABLED=1`.
 
 ```sh
 export GO_ERRKIT_TRACE_ENABLED=1
 go run ./main.go
 ```
 
-That shows
+The output looks like this:
 
 ```txt
-2026-08-16 14:50:18 [ERRKIT][TRACE] Pkg:main File:go-errkit/examples/instanciation/main.go Func:main Line:24
+2026-08-16 14:50:18 [ERRKIT][TRACE] Pkg:main File:main.go Func:main Line:24
   | map[string]interface {}{
   |     "attrs":    map[string]string{"type":"server"},
   |     "code":     "E123",

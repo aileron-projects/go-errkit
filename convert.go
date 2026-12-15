@@ -6,9 +6,9 @@ import (
 	"strconv"
 )
 
-// ToMap converts error into map.
-// If the err implements `Map() map[string]any`, it calls Map().
-// ToMap returns nil when the err is nil.
+// ToMap converts err into a map.
+// If err implements `Map() map[string]any`, ToMap calls Map().
+// ToMap returns nil when err is nil.
 func ToMap(err error) map[string]any {
 	if err == nil {
 		return nil
@@ -31,9 +31,9 @@ func ToMap(err error) map[string]any {
 	return m
 }
 
-// ToSlogAttrs converts error into [slog.Attr].
-// If the err implements `SlogAttrs() []slog.Attr`, it calls SlogAttrs().
-// ToSlogAttrs returns nil when the err is nil.
+// ToSlogAttrs converts err into a slice of [slog.Attr].
+// If err implements `SlogAttrs() []slog.Attr`, ToSlogAttrs calls SlogAttrs().
+// ToSlogAttrs returns nil when err is nil.
 func ToSlogAttrs(err error) []slog.Attr {
 	if err == nil {
 		return nil
@@ -54,8 +54,8 @@ func ToSlogAttrs(err error) []slog.Attr {
 	return s
 }
 
-// ToSlogAttr converts error into [slog.Attr].
-// ToSlogAttr is the alias for slog.GroupAttrs("error", ToSlogAttrs(err)...)
+// ToSlogAttr converts err into a [slog.Attr].
+// ToSlogAttr is shorthand for slog.GroupAttrs("error", ToSlogAttrs(err)...).
 func ToSlogAttr(err error) slog.Attr {
 	return slog.GroupAttrs("error", ToSlogAttrs(err)...)
 }
@@ -63,7 +63,7 @@ func ToSlogAttr(err error) slog.Attr {
 // jsonCause returns a JSON-marshalable representation of the cause.
 // Errors that implement [json.Marshaler] are returned as-is.
 // Other errors are converted by [ToMap] because most errors
-// have no exported fields and are marshaled into "{}".
+// have no exported fields and would be marshaled as "{}".
 func jsonCause(err error) any {
 	if err == nil {
 		return nil

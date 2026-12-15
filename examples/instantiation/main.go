@@ -10,7 +10,7 @@ import (
 	"github.com/aileron-projects/go-errkit"
 )
 
-// Define error.
+// Define an error.
 var E123 = errkit.NewErrDefinition("E123", "KindXXX", "example error. foo=%s", map[string]string{"type": "server"}, instanceID)
 
 func instanceID() string {
@@ -19,8 +19,8 @@ func instanceID() string {
 }
 
 func main() {
-	// Instanciate an error.
-	// Environmental variable `GO_ERRKIT_TRACE_ENABLED=1` shows tracing info.
+	// Instantiate an error.
+	// Set the environment variable `GO_ERRKIT_TRACE_ENABLED=1` to print trace information.
 	ins123 := E123.New(nil, "FOO")
 
 	// Println
