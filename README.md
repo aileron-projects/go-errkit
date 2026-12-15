@@ -1,4 +1,4 @@
-<!-- markdownlint-disable MD033 MD041 -->
+<!-- markdownlint-disable MD013 MD033 MD041 -->
 
 <div align="center">
 
@@ -83,8 +83,8 @@ fmt.Println(err)
 
 ## Environment Variables
 
-| Variable                    | Description                                              |
-| --------------------------- | -------------------------------------------------------- |
+| Variable | Description |
+| :--- | :--- |
 | `GO_ERRKIT_TRACE_ENABLED=1` | Print a trace to stdout each time `ErrDefinition` creates an error. Use it only for debugging. |
 
 ## Docs & Examples
