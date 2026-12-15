@@ -12,7 +12,7 @@ import (
 	"github.com/aileron-projects/go-tester"
 )
 
-func TestErrDefinition_Instantiated(t *testing.T) {
+func TestErrDefinition_Match(t *testing.T) {
 	t.Parallel()
 	testCases := map[string]struct {
 		def    errkit.ErrDefinition
@@ -92,7 +92,7 @@ func TestErrDefinition_Instantiated(t *testing.T) {
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			is := tc.def.Instantiated(tc.target)
+			is := tc.def.Match(tc.target)
 			tester.AssertEqual(t, tc.same, is)
 		})
 	}
