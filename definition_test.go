@@ -368,6 +368,10 @@ func TestErrInstance_Map(t *testing.T) {
 		got := e.Map()
 		tester.AssertEqual(t, true, len(got["frames"].([]string)) > 0)
 	})
+	t.Run("frames format", func(t *testing.T) {
+		e := &errkit.ErrInstance{Frames: []errkit.Frame{{Pkg: "p", File: "f.go", Func: "fn", Line: 1}}}
+		tester.AssertDeepEqual(t, []string{"p:f.go:L1(fn)"}, e.Map()["frames"].([]string))
+	})
 }
 
 func TestErrInstance_SlogAttrs(t *testing.T) {
@@ -434,6 +438,16 @@ func TestErrInstance_SlogAttrs(t *testing.T) {
 		for _, a := range got {
 			if a.Key == "frames" {
 				tester.AssertEqual(t, true, len(a.Value.Any().([]string)) > 0)
+				return
+			}
+		}
+		t.Error("frame does not exist.")
+	})
+	t.Run("frames format", func(t *testing.T) {
+		e := &errkit.ErrInstance{Frames: []errkit.Frame{{Pkg: "p", File: "f.go", Func: "fn", Line: 1}}}
+		for _, a := range e.SlogAttrs() {
+			if a.Key == "frames" {
+				tester.AssertDeepEqual(t, []string{"p:f.go:L1(fn)"}, a.Value.Any().([]string))
 				return
 			}
 		}
